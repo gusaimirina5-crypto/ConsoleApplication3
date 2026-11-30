@@ -244,7 +244,7 @@ bool Race::runDailyStage(Jockey& jockey, Horse& horse) {
 void PLAY() {
     clearScreen();
     wcout << L"=== НОВАЯ КАРЬЕРА ===\n";
-    wcout << L"Сложность: " << difficultyLevel << L" | Длительность рейсов: " << (gameDuration / 10) << L" дн.\n\n";
+    wcout << L"Сложность: " << difficultyLevel << L" | Длительность рейсов: " << (gameDuration ) << L" дн.\n\n";
 
     wcout << L"Введите имя вашего жокея (или нажмите Enter для имени 'Алексей'):\n> ";
     wstring playerName;
@@ -296,7 +296,7 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
         wcout << L"  3. продать скакуна из конюшни (1 дело)\n";
         wcout << L"  4. манеж — тренировка скакуна (платно, 1 дело)\n";
         wcout << L"  5. отбой — завершить день (ночёвка, +10% сил)\n";
-        wcout << L"  6. выехать на турнирный рейс (" << (gameDuration / 10) << L" дн., взнос: " << expeditionFee << L" мон.)\n";
+        wcout << L"  6. выехать на турнирный рейс (" << (gameDuration) << L" дн., взнос: " << expeditionFee << L" мон.)\n";
         wcout << L"  0. вернуться в главное меню\n\n";
         wcout << L"  ваш выбор > ";
 
@@ -433,7 +433,7 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
 }
 
 void runExpedition(Jockey& player, Horse& horse, int& totalDays) {
-    int expeditionDays = gameDuration / 10;
+    int expeditionDays = gameDuration;
     int stageWins = 0;
 
     for (int day = 1; day <= expeditionDays; day++) {
