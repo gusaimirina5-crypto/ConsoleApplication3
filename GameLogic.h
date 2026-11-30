@@ -10,6 +10,7 @@ void pauseScreen(const std::wstring& message = L"");
 int getInt(int lo, int hi);
 
 // =======================================================
+
 class Jockey {
 private:
     std::wstring name;
