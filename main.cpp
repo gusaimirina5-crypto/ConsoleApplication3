@@ -35,7 +35,7 @@ const int ERR_BAD_INPUT = -1;
 const int ERR_EOF = -2;
 
 wstring difficultyLevel = L"Средний";
-int gameDuration = 60;
+int gameDuration = 6;
 set<wstring> availableDifficulties;
 
 void initAndLoad();
@@ -241,7 +241,7 @@ void initAndLoad() {
     ifstream defCheck(DEFAULTS_FILE);
     if (!defCheck.is_open()) {
         ofstream defOut(DEFAULTS_FILE, ios::binary);
-        defOut << wideToUtf8(L"Средний\n60\n");
+        defOut << wideToUtf8(L"Средний\n6\n");
     }
     defCheck.close();
 
@@ -253,12 +253,12 @@ void initAndLoad() {
 
 void LOAD_GAME() {
     clearScreen();
-    pauseScreen(L"Данная функция будет реализована в Лабораторной работе №4 (сохранение в 3 слота).");
+    pauseScreen(L"Данная функция на данный момент недоступна и появится в ближайших обновлениях.");
 }
 
 void ABOUT() {
     clearScreen();
-    pauseScreen(L"Версия 1.0 (Лабораторная работа №3). Гусаим Ирина");
+    pauseScreen(L"Версия 2.0. Гусаим Ирина");
 }
 
 void EXIT() {
@@ -272,7 +272,7 @@ bool SETTINGS() {
         clearScreen();
         wcout << L"Настройки\n";
         wcout << SET_DIFFICULTY << L". Уровень сложности (сейчас: " << difficultyLevel << L")\n";
-        wcout << SET_DURATION << L". Продолжительность игры (сейчас: " << gameDuration << L" сек)\n";
+        wcout << SET_DURATION << L". Продолжительность игры (сейчас: " << gameDuration << L" дн.)\n";
         wcout << SET_RESET << L". Сброс настроек\n";
         wcout << SET_BACK << L". Назад в главное меню\n";
         wcout << L"> ";
@@ -329,9 +329,9 @@ bool SETTINGS() {
             while (choosingDur) {
                 clearScreen();
                 wcout << L"Выберите продолжительность игры:\n";
-                wcout << L"1. 30 секунд\n";
-                wcout << L"2. 60 секунд\n";
-                wcout << L"3. 90 секунд\n";
+                wcout << L"1. 3 дн.\n";
+                wcout << L"2. 6 дн.\n";
+                wcout << L"3. 9 дн.\n";
                 wcout << SET_BACK << L". Отмена\n> ";
                 int durChoice = getInt(SET_BACK, 3);
                 if (durChoice == ERR_EOF) return false;
@@ -343,11 +343,11 @@ bool SETTINGS() {
                     choosingDur = false;
                 }
                 else {
-                    if (durChoice == 1) gameDuration = 30;
-                    if (durChoice == 2) gameDuration = 60;
-                    if (durChoice == 3) gameDuration = 90;
+                    if (durChoice == 1) gameDuration = 3;
+                    if (durChoice == 2) gameDuration = 6;
+                    if (durChoice == 3) gameDuration = 9;
                     saveSettings();
-                    pauseScreen(L"Продолжительность изменена на: " + to_wstring(gameDuration) + L" сек");
+                    pauseScreen(L"Продолжительность изменена на: " + to_wstring(gameDuration) + L" дн.");
                     choosingDur = false;
                 }
             }
@@ -356,7 +356,7 @@ bool SETTINGS() {
             clearScreen();
             if (readFromFile(DEFAULTS_FILE)) {
                 saveSettings();
-                pauseScreen(L"Настройки сброшены к значениям по умолчанию (" + difficultyLevel + L", " + to_wstring(gameDuration) + L" сек).");
+                pauseScreen(L"Настройки сброшены к значениям по умолчанию (" + difficultyLevel + L", " + to_wstring(gameDuration) + L" дн.).");
             }
             else {
                 pauseScreen(L"Ошибка: файл defaults.txt не найден или повреждён.");
