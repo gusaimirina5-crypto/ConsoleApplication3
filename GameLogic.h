@@ -10,6 +10,8 @@ void pauseScreen(const std::wstring& message = L"");
 int getInt(int lo, int hi);
 
 // =======================================================
+// ---------- КЛАССЫ ПРЕДМЕТНОЙ ОБЛАСТИ (Лабораторная №3) ----------
+
 class Jockey {
 private:
     std::wstring name;
