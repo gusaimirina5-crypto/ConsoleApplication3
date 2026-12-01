@@ -31,6 +31,8 @@ public:
     int getMoney() const;
     int getWins() const;
     int getRating() const;
+    std::wstring getRankTitle() const;
+
 
     void recoverStamina(int amount);
     void spendRaceEnergy();
@@ -39,6 +41,9 @@ public:
     void recordStageWin();
     void changeRating(int delta);
     void printInfo() const;
+
+    void setLoadedState(int loadedSkill, int loadedStamina, int loadedWins, int loadedRating);
+
 };
 
 class Horse {
@@ -74,6 +79,9 @@ public:
     void spendRaceStamina();
     int calculatePassiveBonus() const;
     void printInfo() const;
+
+    void setStamina(int loadedStamina);
+
 };
 
 class Race {

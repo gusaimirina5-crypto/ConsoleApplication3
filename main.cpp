@@ -1,3 +1,4 @@
+#include "HorseBuilder.h"
 #pragma execution_character_set("utf-8")
 #define NOMINMAX
 #include <windows.h>
@@ -13,6 +14,7 @@
 #include <cstdlib>
 #include <ctime>
 #include "GameLogic.h"
+#include "SaveSystem.h"
 
 using namespace std;
 
@@ -20,7 +22,8 @@ const int MENU_PLAY = 1;
 const int MENU_LOAD_GAME = 2;
 const int MENU_SETTINGS = 3;
 const int MENU_ABOUT = 4;
-const int MENU_EXIT = 5;
+const int MENU_BUILDER = 5;
+const int MENU_EXIT = 6;
 
 const int SET_BACK = 0;
 const int SET_DIFFICULTY = 1;
@@ -35,7 +38,7 @@ const int ERR_BAD_INPUT = -1;
 const int ERR_EOF = -2;
 
 wstring difficultyLevel = L"Средний";
-int gameDuration = 60;
+int gameDuration = 6;
 set<wstring> availableDifficulties;
 
 void initAndLoad();
@@ -119,7 +122,8 @@ int main() {
         rightMenu.at(25) = L"                " + to_wstring(MENU_LOAD_GAME) + L". загрузить игру";
         rightMenu.at(27) = L"                " + to_wstring(MENU_SETTINGS) + L". настройки";
         rightMenu.at(29) = L"                " + to_wstring(MENU_ABOUT) + L". о программе";
-        rightMenu.at(31) = L"                " + to_wstring(MENU_EXIT) + L". выход";
+        rightMenu.at(31) = L"                " + to_wstring(MENU_BUILDER) + L". конструктор скакунов";
+        rightMenu.at(33) = L"                " + to_wstring(MENU_EXIT) + L". выход";
 
         for (int i = 0; i < totalRows; i++) {
             wstring leftCol = (i < (int)menuArt.size()) ? menuArt.at(i) : wstring(artWidth, L' ');
@@ -143,6 +147,7 @@ int main() {
         case MENU_LOAD_GAME: LOAD_GAME(); break;
         case MENU_SETTINGS:  running = SETTINGS(); break;
         case MENU_ABOUT:     ABOUT(); break;
+        case MENU_BUILDER:   openHorseBuilderMenu(); break;
         case MENU_EXIT:      EXIT(); running = false; break;
         }
     }
@@ -241,7 +246,7 @@ void initAndLoad() {
     ifstream defCheck(DEFAULTS_FILE);
     if (!defCheck.is_open()) {
         ofstream defOut(DEFAULTS_FILE, ios::binary);
-        defOut << wideToUtf8(L"Средний\n60\n");
+        defOut << wideToUtf8(L"Средний\n6\n");
     }
     defCheck.close();
 
@@ -252,13 +257,57 @@ void initAndLoad() {
 }
 
 void LOAD_GAME() {
-    clearScreen();
-    pauseScreen(L"Данная функция будет реализована в Лабораторной работе №4 (сохранение в 3 слота).");
+    bool inLoadMenu = true;
+    while (inLoadMenu) {
+        clearScreen();
+        vector<SaveSlotInfo> slots = readAllSaveSlots();
+
+        wcout << L"=== ЗАГРУЗКА ИГРЫ ===\n\n";
+        for (int i = 0; i < 3; i++) {
+            const SaveSlotInfo& s = slots.at(i);
+            wcout << (i + 1) << L". Слот " << (i + 1) << L": ";
+            if (!s.isUsed) {
+                wcout << L"[Пусто]\n";
+            }
+            else {
+                wcout << s.player.getName()
+                    << L" | День: " << s.totalDays
+                    << L" | Казна: " << s.player.getMoney() << L" мон."
+                    << L" | Лошадей: " << s.stable.size()
+                    << L" | Сложность: " << s.diffLevel
+                    << L"\n   Дата и время сохранения: " << s.timestamp << L"\n";
+            }
+        }
+        wcout << L"\n0. Назад в главное меню\n";
+        wcout << L"Выберите слот для загрузки (1-3) > ";
+
+        int choice = getInt(0, 3);
+        if (choice == ERR_EOF || choice == 0) {
+            inLoadMenu = false;
+        }
+        else if (choice == ERR_BAD_INPUT) {
+            pauseScreen(L"Некорректный ввод. Введите число от 0 до 3.");
+        }
+        else {
+            Jockey loadedPlayer(L"Алексей", 130);
+            vector<Horse> loadedStable;
+            int loadedDays = 1;
+
+            if (loadGameFromSlot(choice, loadedPlayer, loadedStable, loadedDays)) {
+                pauseScreen(L"\nСохранение из Слота " + to_wstring(choice) + L" успешно загружено! Возвращаемся в конюшню...");
+                runGameSession(loadedPlayer, loadedStable, loadedDays);
+                inLoadMenu = false;
+            }
+            else {
+                pauseScreen(L"\nЭтот слот пуст! Выберите заполненный слот или начните новую игру.");
+            }
+        }
+    }
 }
 
 void ABOUT() {
     clearScreen();
-    pauseScreen(L"Версия 1.0 (Лабораторная работа №3). Гусаим Ирина");
+    pauseScreen(L"Версия 4.0. Гусаим Ирина");
 }
 
 void EXIT() {
@@ -272,7 +321,7 @@ bool SETTINGS() {
         clearScreen();
         wcout << L"Настройки\n";
         wcout << SET_DIFFICULTY << L". Уровень сложности (сейчас: " << difficultyLevel << L")\n";
-        wcout << SET_DURATION << L". Продолжительность игры (сейчас: " << gameDuration << L" сек)\n";
+        wcout << SET_DURATION << L". Продолжительность игры (сейчас: " << gameDuration << L" дн.)\n";
         wcout << SET_RESET << L". Сброс настроек\n";
         wcout << SET_BACK << L". Назад в главное меню\n";
         wcout << L"> ";
@@ -329,9 +378,9 @@ bool SETTINGS() {
             while (choosingDur) {
                 clearScreen();
                 wcout << L"Выберите продолжительность игры:\n";
-                wcout << L"1. 30 секунд\n";
-                wcout << L"2. 60 секунд\n";
-                wcout << L"3. 90 секунд\n";
+                wcout << L"1. 3 дн.\n";
+                wcout << L"2. 6 дн.\n";
+                wcout << L"3. 9 дн.\n";
                 wcout << SET_BACK << L". Отмена\n> ";
                 int durChoice = getInt(SET_BACK, 3);
                 if (durChoice == ERR_EOF) return false;
@@ -343,11 +392,11 @@ bool SETTINGS() {
                     choosingDur = false;
                 }
                 else {
-                    if (durChoice == 1) gameDuration = 30;
-                    if (durChoice == 2) gameDuration = 60;
-                    if (durChoice == 3) gameDuration = 90;
+                    if (durChoice == 1) gameDuration = 3;
+                    if (durChoice == 2) gameDuration = 6;
+                    if (durChoice == 3) gameDuration = 9;
                     saveSettings();
-                    pauseScreen(L"Продолжительность изменена на: " + to_wstring(gameDuration) + L" сек");
+                    pauseScreen(L"Продолжительность изменена на: " + to_wstring(gameDuration) + L" дн.");
                     choosingDur = false;
                 }
             }
@@ -356,7 +405,7 @@ bool SETTINGS() {
             clearScreen();
             if (readFromFile(DEFAULTS_FILE)) {
                 saveSettings();
-                pauseScreen(L"Настройки сброшены к значениям по умолчанию (" + difficultyLevel + L", " + to_wstring(gameDuration) + L" сек).");
+                pauseScreen(L"Настройки сброшены к значениям по умолчанию (" + difficultyLevel + L", " + to_wstring(gameDuration) + L" дн.).");
             }
             else {
                 pauseScreen(L"Ошибка: файл defaults.txt не найден или повреждён.");

@@ -1,9 +1,12 @@
-﻿#pragma execution_character_set("utf-8")
+﻿#include "HorseBuilder.h"
+#include "SaveSystem.h"
+#pragma execution_character_set("utf-8")
 #include "GameLogic.h"
 #include <iostream>
 #include <vector>
 #include <string>
 #include <cstdlib>
+#include <set>
 
 using namespace std;
 
@@ -62,13 +65,34 @@ void Jockey::changeRating(int delta) {
     rating = clampValue(rating + delta, 0, 10000);
 }
 
+wstring Jockey::getRankTitle() const {
+    if (rating < 80) return L"Новичок манежа";
+    if (rating < 130) return L"Наездник";
+    if (rating < 190) return L"Мастер заездов";
+    if (rating < 260) return L"Чемпион дерби";
+    return L"Легенда ипподрома";
+}
+
 void Jockey::printInfo() const {
     wcout << L"  Жокей: " << name
         << L"  |  Навык: " << skill
         << L"  |  Бодрость: " << stamina << L"%"
         << L"  |  Казна: " << money << L" мон."
         << L"  |  Побед: " << wins
-        << L"  |  Рейтинг: " << rating << L"\n";
+        << L"  |  Рейтинг: " << rating << L" [" << getRankTitle() << L"]\n";
+}
+
+// =======================================================
+// ---------- Реализация методов восстановления состояния ----------
+void Jockey::setLoadedState(int loadedSkill, int loadedStamina, int loadedWins, int loadedRating) {
+    skill = clampValue(loadedSkill, 1, 100);
+    stamina = clampValue(loadedStamina, 0, 100);
+    wins = (loadedWins >= 0) ? loadedWins : 0;
+    rating = clampValue(loadedRating, 0, 10000);
+}
+
+void Horse::setStamina(int loadedStamina) {
+    stamina = clampValue(loadedStamina, 0, 100);
 }
 
 // =======================================================
@@ -244,7 +268,7 @@ bool Race::runDailyStage(Jockey& jockey, Horse& horse) {
 void PLAY() {
     clearScreen();
     wcout << L"=== НОВАЯ КАРЬЕРА ===\n";
-    wcout << L"Сложность: " << difficultyLevel << L" | Длительность рейсов: " << (gameDuration / 10) << L" дн.\n\n";
+    wcout << L"Сложность: " << difficultyLevel << L" | Длительность рейсов: " << (gameDuration ) << L" дн.\n\n";
 
     wcout << L"Введите имя вашего жокея (или нажмите Enter для имени 'Алексей'):\n> ";
     wstring playerName;
@@ -296,11 +320,13 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
         wcout << L"  3. продать скакуна из конюшни (1 дело)\n";
         wcout << L"  4. манеж — тренировка скакуна (платно, 1 дело)\n";
         wcout << L"  5. отбой — завершить день (ночёвка, +10% сил)\n";
-        wcout << L"  6. выехать на турнирный рейс (" << (gameDuration / 10) << L" дн., взнос: " << expeditionFee << L" мон.)\n";
+        wcout << L"  6. выехать на турнирный рейс (" << (gameDuration) << L" дн., взнос: " << expeditionFee << L" мон.)\n";
+        wcout << L"  7. сохранить игру (3 слота)\n";
+        wcout << L"  8. рейтинг жокея и таблица титулов\n";
         wcout << L"  0. вернуться в главное меню\n\n";
         wcout << L"  ваш выбор > ";
 
-        int action = getInt(0, 6);
+        int action = getInt(0, 8);
         if (action == ERR_EOF) return;
         if (action == ERR_BAD_INPUT) {
             pauseScreen(L"\nНекорректный ввод. Введите число от 0 до 6.");
@@ -351,6 +377,27 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
                 actionsLeft = MAX_ACTIONS_PER_DAY;
             }
         }
+        else if (action == 7) {
+            openSaveMenu(player, stable, totalDays);
+        }
+        else if (action == 8) {
+            clearScreen();
+            wcout << L"=== СИСТЕМА РЕЙТИНГА И ТИТУЛОВ ЖОКЕЯ ===\n\n";
+            wcout << L"Текущий жокей: " << player.getName() << L"\n";
+            wcout << L"Текущий рейтинг: " << player.getRating() << L" очков\n";
+            wcout << L"Присвоенный титул: «" << player.getRankTitle() << L"»\n";
+            wcout << L"Всего побед в заездах: " << player.getWins() << L"\n\n";
+            wcout << L"Шкала рейтинговых званий:\n";
+            wcout << L"  • до 79 очк.    — Новичок манежа\n";
+            wcout << L"  • 80 – 129 очк. — Наездник\n";
+            wcout << L"  • 130 – 189 очк.— Мастер заездов\n";
+            wcout << L"  • 190 – 259 очк.— Чемпион дерби\n";
+            wcout << L"  • от 260 очк.   — Легенда ипподрома\n\n";
+            wcout << L"Примечание: чем выше ваш рейтинг и сложность («" << difficultyLevel << L"»),\n";
+            wcout << L"тем более сильные соперники выходят против вас на трассу.\n";
+            pauseScreen();
+        }
+
         else {
             if (actionsLeft <= 0) {
                 pauseScreen(L"Жокей и скакуны уже вымотались и не в настроении работать дальше!\nВыберите «5. отбой — завершить день», чтобы отдохнуть до завтра.");
@@ -359,13 +406,46 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
 
             if (action == 2) {
                 vector<Horse> market;
-                market.push_back(Horse(L"Ветер", 56, 48, 85, 1, 15));
-                market.push_back(Horse(L"Бастион", 46, 62, 85, 2, 12));
-                market.push_back(Horse(L"Альтаир", 54, 54, 85, 3, 18));
+                set<wstring> seenNames; // Множество уникальных кличек
+
+                // Запоминаем клички лошадей
+                for (size_t i = 0; i < stable.size(); i++) {
+                    seenNames.insert(stable.at(i).getName());
+                }
+
+                // Базовые скакуны рынка
+                vector<Horse> baseMarket;
+                baseMarket.push_back(Horse(L"Ветер", 56, 48, 85, 1, 15));
+                baseMarket.push_back(Horse(L"Бастион", 46, 62, 85, 2, 12));
+                baseMarket.push_back(Horse(L"Альтаир", 54, 54, 85, 3, 18));
+
+                for (size_t i = 0; i < baseMarket.size(); i++) {
+                    if (seenNames.insert(baseMarket.at(i).getName()).second) {
+                        market.push_back(baseMarket.at(i));
+                    }
+                }
+
+                // Добавляем уникальных скакунов, созданных игроком в Конструкторе
+                vector<Horse> customHorses = loadCustomHorses();
+                size_t standardCount = market.size();
+                for (size_t i = 0; i < customHorses.size(); i++) {
+                    if (seenNames.insert(customHorses.at(i).getName()).second) {
+                        market.push_back(customHorses.at(i));
+                    }
+                }
 
                 wcout << L"=== КОННЫЙ РЫНОК (В казне: " << player.getMoney() << L" мон.) ===\n";
+                if (market.empty()) {
+                    pauseScreen(L"Все доступные скакуны уже куплены в вашу конюшню!");
+                    continue;
+                }
+
                 for (size_t i = 0; i < market.size(); i++) {
-                    wcout << (i + 1) << L". " << market.at(i).getName()
+                    wcout << (i + 1) << L". ";
+                    if (i >= standardCount) {
+                        wcout << L"[Из Конструктора] ";
+                    }
+                    wcout << market.at(i).getName()
                         << L" | Скорость: " << market.at(i).getSpeed() << L"/" << market.at(i).getMaxStat()
                         << L" | Выносливость: " << market.at(i).getEndurance() << L"/" << market.at(i).getMaxStat()
                         << L" | Цена: " << market.at(i).getBuyPrice() << L" мон.\n"
@@ -386,6 +466,7 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
                     }
                 }
             }
+
             else if (action == 3) {
                 if (stable.size() <= 1) {
                     pauseScreen(L"Нельзя продать последнего скакуна в конюшне!");
@@ -428,12 +509,12 @@ void runGameSession(Jockey& player, vector<Horse>& stable, int startTotalDays) {
                     pauseScreen();
                 }
             }
-        }
+        } 
     }
 }
 
 void runExpedition(Jockey& player, Horse& horse, int& totalDays) {
-    int expeditionDays = gameDuration / 10;
+    int expeditionDays = gameDuration;
     int stageWins = 0;
 
     for (int day = 1; day <= expeditionDays; day++) {
